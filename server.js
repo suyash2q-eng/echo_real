@@ -7,6 +7,12 @@ const { spawn } = require('child_process');
 const ffmpeg = require('fluent-ffmpeg');
 const ffmpegStatic = require('ffmpeg-static');
 const { v4: uuidv4 } = require('uuid');
+// Fallback mapping for languages without dedicated Vosk models
+const LANG_FALLBACK = {
+    "mr": "hi",   // Marathi -> Hindi (closest available)
+    "sa": "hi",   // Sanskrit -> Hindi (closest available)
+    "en-in": "en-in",  // will fall back to "en" if en-in model missing
+};
 
 ffmpeg.setFfmpegPath(ffmpegStatic);
 
@@ -22,7 +28,7 @@ const BASE_MODEL_DIR = path.join(__dirname, '..', 'echomind', 'models');
 
 // POST /api/tts
 app.post('/api/tts', (req, res) => {
-    const { text, voice, lang } = req.body;
+    const { text, voice, lang, speed, pitch, volume, style } = req.body;
     if (!text) return res.status(400).json({ detail: "Missing text" });
 
     const venvEdgeTts = path.join(__dirname, '..', 'echomind', 'venv', 'Scripts', 'edge-tts.exe');
@@ -32,26 +38,40 @@ app.post('/api/tts', (req, res) => {
     const mp3Path = path.join(tempDir, `${baseUuid}.mp3`);
     const wavPath = path.join(tempDir, `${baseUuid}.wav`);
 
-    const ttsProcess = spawn(edgeTtsCmd, ['--text', text, '--voice', voice, '--write-media', mp3Path]);
+    const args = ['--text', text, '--voice', voice, '--write-media', mp3Path];
+    if (speed) args.push('--rate', speed);
+    if (pitch) args.push('--pitch', pitch);
+    if (volume) args.push('--volume', volume);
+
+    const ttsProcess = spawn(edgeTtsCmd, args);
     
     ttsProcess.on('close', (code) => {
         if (code !== 0) {
             return res.status(500).json({ detail: "TTS generation failed" });
         }
         
-        ffmpeg(mp3Path)
-            .toFormat('wav')
-            .on('end', () => {
-                try { fs.unlinkSync(mp3Path); } catch(e){}
-                res.download(wavPath, 'audio.wav', () => {
-                    try { if (fs.existsSync(wavPath)) fs.unlinkSync(wavPath); } catch(e){}
-                });
-            })
-            .on('error', (err) => {
-                console.error(err);
-                res.status(500).json({ detail: "Audio conversion failed" });
-            })
-            .save(wavPath);
+        let command = ffmpeg(mp3Path).toFormat('wav');
+        
+        // Add style filters
+        if (style === "Whispery") {
+            command = command.audioFilters('aecho=0.8:0.88:6:0.4');
+        } else if (style === "Dramatic") {
+            command = command.audioFilters(['aecho=0.8:0.9:1000:0.3', 'highpass=f=200', 'lowpass=f=3000']);
+        } else if (style === "Suspenseful") {
+            command = command.audioFilters('aecho=0.8:0.9:500:0.5');
+        }
+
+        command.on('end', () => {
+            try { fs.unlinkSync(mp3Path); } catch(e){}
+            res.download(wavPath, 'audio.wav', () => {
+                try { if (fs.existsSync(wavPath)) fs.unlinkSync(wavPath); } catch(e){}
+            });
+        })
+        .on('error', (err) => {
+            console.error(err);
+            res.status(500).json({ detail: "Audio conversion failed" });
+        })
+        .save(wavPath);
     });
 });
 
@@ -78,7 +98,10 @@ wss.on('connection', (ws, req) => {
     // Spawn a python worker tied strictly to the echomind virtual environment!
     const pythonInterpreter = fs.existsSync(pythonExe) ? pythonExe : 'python';
     
-    const sttWorker = spawn(pythonInterpreter, ['-u', workerScript, lang, BASE_MODEL_DIR]);
+    // Normalize lang code
+    const effectiveLang = LANG_FALLBACK[lang] || lang;
+    
+    const sttWorker = spawn(pythonInterpreter, ['-u', workerScript, effectiveLang, BASE_MODEL_DIR]);
 
     sttWorker.stdout.on('data', (data) => {
         const lines = data.toString().trim().split('\n');

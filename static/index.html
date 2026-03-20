@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Echo Real — Studio Edition (Node.js)</title>
+    <title>EchoMind TTS &amp; STT</title>
     <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
         rel="stylesheet" />
@@ -779,7 +779,7 @@
 
 <body>
     <div id="intro-overlay">
-        <div class="intro-logo">Echo Real</div>
+        <div class="intro-logo">EchoMind</div>
     </div>
     <div class="app-container">
         <div class="flex-1 flex flex-col overflow-hidden">
@@ -802,13 +802,16 @@
                             <div style="width:1px;height:20px;background:var(--border);margin:0 .25rem"></div>
                             <button class="toolbar-badge" onclick="enhanceText()"><i class="fas fa-wand-magic-sparkles"
                                     style="font-size:.6rem"></i> Enhance Text</button>
+                            <button class="toolbar-badge" onclick="translateText()"
+                                style="background:var(--tag-bg);color:var(--text-primary);"><i class="fas fa-language"
+                                    style="font-size:.6rem"></i> Translate</button>
                         </div>
                         <div class="editor-meta">
                             <span><i class="far fa-clock"></i> Auto saved</span>
                             <span id="char-count">0 characters</span>
                         </div>
                         <textarea id="tts-text" class="editor-textarea"
-                            placeholder="Start typing your story here..."
+                            placeholder="Start typing or paste your text here...&#10;&#10;Your words will be transformed into natural speech..."
                             oninput="updateCharCount()"></textarea>
                         <div class="playback-bar">
                             <button class="play-btn" id="play-pause-btn" onclick="playPauseAudio()"><i
@@ -816,7 +819,7 @@
                             <div class="waveform" id="waveform"></div>
                             <span class="playback-time" id="playback-time">0:00 / 0:00</span>
                             <button class="generate-btn-bar" id="generate-btn" onclick="speakText()"><i
-                                    class="fas fa-sparkles"></i> Generate</button>
+                                    class="fas fa-sparkles"></i> Generate Voice</button>
                             <button class="dl-btn-bar" id="download-btn" onclick="downloadAudio()" style="display:none"
                                 title="Download .wav"><i class="fas fa-download"></i></button>
                         </div>
@@ -840,10 +843,10 @@
                                         data-desc="English US · Male">Guy (English US - Male)</option>
                                 </optgroup>
                                 <optgroup label="English (India)">
-                                    <option value="en-IN-NeerjaNeural" data-lang="en" data-initial="N"
+                                    <option value="en-IN-NeerjaNeural" data-lang="en-in" data-initial="N"
                                         data-name="Neerja" data-desc="English India · Female">Neerja (English India -
                                         Female)</option>
-                                    <option value="en-IN-PrabhatNeural" data-lang="en" data-initial="P"
+                                    <option value="en-IN-PrabhatNeural" data-lang="en-in" data-initial="P"
                                         data-name="Prabhat" data-desc="English India · Male">Prabhat (English India -
                                         Male)</option>
                                 </optgroup>
@@ -875,10 +878,10 @@
                                         data-name="Manohar" data-desc="Marathi · Male">Manohar (Marathi - Male)</option>
                                 </optgroup>
                                 <optgroup label="Sanskrit">
+                                    <option value="gTTS-Sanskrit" data-lang="sa" data-initial="P" data-name="Prajna"
+                                        data-desc="Sanskrit · Female">Prajna (Sanskrit - Female)</option>
                                     <option value="hi-IN-MadhurNeural" data-lang="sa" data-initial="V" data-name="Ved"
                                         data-desc="Sanskrit · Male">Ved (Sanskrit - Male)</option>
-                                    <option value="hi-IN-SwaraNeural" data-lang="sa" data-initial="P" data-name="Prajna"
-                                        data-desc="Sanskrit · Female">Prajna (Sanskrit - Female)</option>
                                 </optgroup>
                             </select>
                         </div>
@@ -914,43 +917,72 @@
                                 <button class="style-tag" onclick="toggleStyleTag(this)">Calm</button>
                             </div>
                         </div>
-                        <div class="pro-tip-box" style="margin-top:auto">
-                            <div class="tip-header"><i class="fas fa-bolt"></i> Real-time Sync</div>
-                            <div class="tip-text">Using Node.js for low-latency WebSocket communication between client and deep models.</div>
+                        <div class="pro-tip-box">
+                            <div class="tip-header"><i class="fas fa-lightbulb"></i> Pro Tip</div>
+                            <div class="tip-text">Use natural breaks (...) to add brief pauses or commas for natural
+                                breathing points in the AI performance.</div>
                         </div>
                     </div>
                 </div>
 
                 <!-- STT PANEL -->
-                <div id="stt-panel" class="stt-container" style="display:none">
+                <div class="stt-container" id="stt-panel" style="display:none">
                     <div class="tool-card">
-                        <h2 class="text-3xl font-extrabold mb-2" style="color:var(--text-primary)">Speech to Text</h2>
-                        <p class="text-[var(--text-secondary)] mb-8">Click the mic and start talking. We'll transcribe it instantly.</p>
-                        
-                        <div class="mb-4">
-                            <label class="settings-label">Language Model</label>
-                            <select id="stt-lang">
-                                <option value="en">English (Fast)</option>
-                                <option value="hi">Hindi (हिन्दी)</option>
-                                <option value="gu">Gujarati (ગુજરાતી)</option>
-                                <option value="te">Telugu (తెలుగు)</option>
-                                <option value="mr">Marathi (मराठी)</option>
-                                <option value="sa">Sanskrit (संस्कृतम्)</option>
-                            </select>
-                        </div>
-
-                        <div class="relative mb-6 group">
-                            <textarea id="stt-result-text" class="h-64 pt-6 text-[1.1rem] leading-relaxed" placeholder="Transcription will appear here..."></textarea>
-                            <div class="absolute top-4 right-4 flex gap-2">
-                                <button id="copy-stt-btn" class="toolbar-btn bg-[var(--bg-card)] border border-[var(--border)] shadow-sm" onclick="copySTT()" title="Copy to clipboard"><i class="far fa-copy"></i></button>
+                        <h1 class="text-3xl font-bold mb-8">Speech to Text</h1>
+                        <label class="block text-xs font-bold mb-2 uppercase tracking-widest text-[#75797D]">Language
+                            Recognition</label>
+                        <select id="stt-lang-select">
+                            <option value="en">English (US)</option>
+                            <option value="en-in">English (India)</option>
+                            <option value="hi">Hindi (हिन्दी)</option>
+                            <option value="gu">Gujarati (ગુજરાતી)</option>
+                            <option value="te">Telugu (తెలుగు)</option>
+                            <option value="mr">Marathi (मराठी)</option>
+                            <option value="sa">Sanskrit (संस्कृतम्)</option>
+                        </select>
+                        <div class="border-2 border-dashed rounded-2xl p-12 text-center mb-6 cursor-pointer"
+                            id="mic-trigger" onclick="toggleSTT()" style="border-color:var(--border)">
+                            <div class="w-16 h-16 rounded-full flex items-center justify-center mx-auto shadow-sm mb-4"
+                                style="background:var(--input-bg);border:1px solid var(--border)">
+                                <i class="fas fa-microphone text-2xl" id="mic-icon" style="color:var(--muted)"></i>
                             </div>
+                            <p class="text-sm font-semibold" id="stt-status" style="color:var(--muted)">Click to start
+                                listening</p>
                         </div>
-
-                        <div class="flex flex-col items-center gap-6">
-                            <button id="stt-trigger" class="w-24 h-24 rounded-full bg-[var(--accent)] text-white shadow-lg flex items-center justify-center text-3xl transition-all hover:scale-110 active:scale-95" onclick="toggleSTT()">
-                                <i class="fas fa-microphone" id="mic-icon"></i>
-                            </button>
-                            <div id="stt-status" class="text-sm font-bold tracking-wide uppercase text-[var(--accent)]">Click to start listening</div>
+                        <label class="block text-xs font-bold mb-2 uppercase tracking-widest text-[#75797D]">Live
+                            Transcript</label>
+                        <textarea id="stt-result-text" placeholder="Your voice will appear here..." readonly
+                            rows="8"></textarea>
+                        <div class="flex gap-3 mb-4">
+                            <button class="secondary-btn" id="copy-stt-btn" onclick="copySTT()"><i
+                                    class="far fa-copy"></i> Copy to Clipboard</button>
+                            <button class="secondary-btn" onclick="clearSTT()" style="border-color:var(--border)"><i
+                                    class="fas fa-eraser"></i> Clear Transcript</button>
+                        </div>
+                        <div style="border-top:1px solid var(--border);padding-top:1.25rem;margin-top:.5rem">
+                            <label class="block text-xs font-bold mb-2 uppercase tracking-widest text-[#75797D]">Translate Transcript To</label>
+                            <div class="flex gap-3">
+                                <select id="stt-translate-lang" style="flex:1;margin-bottom:0">
+                                    <option value="en">English</option>
+                                    <option value="hi">Hindi (हिन्दी)</option>
+                                    <option value="gu">Gujarati (ગુજરાતી)</option>
+                                    <option value="te">Telugu (తెలుగు)</option>
+                                    <option value="mr">Marathi (मराठी)</option>
+                                    <option value="sa">Sanskrit (संस्कृतम्)</option>
+                                    <option value="es">Spanish (Español)</option>
+                                    <option value="fr">French (Français)</option>
+                                    <option value="de">German (Deutsch)</option>
+                                    <option value="ja">Japanese (日本語)</option>
+                                    <option value="ko">Korean (한국어)</option>
+                                    <option value="zh-CN">Chinese (中文)</option>
+                                    <option value="ar">Arabic (العربية)</option>
+                                    <option value="pt">Portuguese (Português)</option>
+                                    <option value="ru">Russian (Русский)</option>
+                                </select>
+                                <button class="primary-btn" onclick="translateSTT()" style="width:auto;padding:.75rem 1.5rem;white-space:nowrap" id="stt-translate-btn"><i class="fas fa-language"></i> Translate</button>
+                            </div>
+                            <textarea id="stt-translated-text" placeholder="Translated text will appear here..." readonly rows="5" style="margin-top:1rem"></textarea>
+                            <button class="secondary-btn" onclick="copyTranslatedSTT()" style="margin-top:.5rem"><i class="far fa-copy"></i> Copy Translation</button>
                         </div>
                     </div>
                 </div>
@@ -958,11 +990,12 @@
             </div>
         </div>
 
+        <!-- Sidebar -->
         <aside class="sidebar">
             <div class="side-nav-btn active" id="btn-tts" onclick="switchTab('tts')"><i
                     class="fas fa-keyboard text-xl"></i><span class="tooltip">Text to Speech</span></div>
             <div class="side-nav-btn" id="btn-stt" onclick="switchTab('stt')"><i
-                    class="fas fa-microphone-lines text-xl"></i><span class="tooltip">Speech to Text</span></div>
+                    class="fas fa-microphone text-xl"></i><span class="tooltip">Speech to Text</span></div>
             <div class="mt-auto flex flex-col gap-4 items-center">
                 <div class="side-nav-btn" id="btn-theme" onclick="toggleTheme()"><i class="fas fa-moon text-xl"
                         id="theme-icon"></i><span class="tooltip">Toggle Theme</span></div>
@@ -978,7 +1011,10 @@
         <h2 class="text-4xl font-bold mb-6" style="color:var(--text-primary);letter-spacing:-.02em">Meet the Minds</h2>
         <p class="text-xl mb-8" style="color:var(--text-secondary)">Developed by: <strong
                 style="color:var(--text-primary);font-weight:700">Rishit K, Atharva K, Naveen and Suyash P</strong></p>
-        <p class="text-[1.1rem] leading-relaxed" style="color:var(--text-secondary)">Echo Real is the Node.js implementation focusing on high scalability and low-latency audio processing using custom workers.</p>
+        <p class="text-[1.1rem] leading-relaxed" style="color:var(--text-secondary)">Our goal is to make voice
+            technology easy and accessible. With accurate Speech-to-Text conversion and natural-sounding Text-to-Speech,
+            we've built a platform that helps students, creators, and everyday users interact with EchoMind more
+            smoothly.</p>
     </div>
 
     <!-- Login Modal -->
@@ -1032,10 +1068,17 @@
             initWaveform();
         });
 
-        function showToast(msg) { console.warn("Toast:", msg); alert(msg); } // Simpler for Real
         function openModal(id) { document.getElementById(id).style.display = "flex" }
         function closeModal(id) { document.getElementById(id).style.display = "none" }
         function toggleAboutPanel() { const p = document.getElementById('about-panel'); p.style.display = (p.style.display === "block") ? "none" : "block" }
+
+        function switchTab(tab) {
+            const isTTS = tab === "tts";
+            document.getElementById("tts-panel").style.display = isTTS ? "flex" : "none";
+            document.getElementById("stt-panel").style.display = isTTS ? "none" : "block";
+            document.getElementById("btn-tts").classList.toggle("active", isTTS);
+            document.getElementById("btn-stt").classList.toggle("active", !isTTS);
+        }
 
         function toggleTheme() {
             document.body.classList.toggle("dark");
@@ -1043,13 +1086,6 @@
             const isDark = document.body.classList.contains("dark");
             if (isDark) { icon.classList.replace("fa-moon", "fa-sun"); localStorage.setItem('theme', 'dark') }
             else { icon.classList.replace("fa-sun", "fa-moon"); localStorage.setItem('theme', 'light') }
-        }
-
-        function switchTab(tab) {
-            document.getElementById('tts-panel').style.display = (tab === 'tts' ? 'flex' : 'none');
-            document.getElementById('stt-panel').style.display = (tab === 'stt' ? 'block' : 'none');
-            document.getElementById('btn-tts').classList.toggle('active', tab === 'tts');
-            document.getElementById('btn-stt').classList.toggle('active', tab === 'stt');
         }
 
         function updateCharCount() {
@@ -1065,6 +1101,7 @@
             document.getElementById('voice-desc-display').textContent = opt.getAttribute('data-desc') || '';
         }
 
+        // Waveform
         function initWaveform() {
             const container = document.getElementById('waveform');
             for (let i = 0; i < 80; i++) {
@@ -1075,6 +1112,7 @@
             }
         }
 
+        // Audio state
         let currentAudioBlob = null; let currentAudioEl = null; let waveInterval;
 
         function playPauseAudio() {
@@ -1092,27 +1130,30 @@
             });
         }
 
+        // Style tag modifiers
         const STYLE_MODS = {
-            'Whispery': { speed: 80, pitch: 25 },
-            'Dramatic': { speed: 80, pitch: 75 },
-            'Suspenseful': { speed: 85, pitch: 60 },
-            'Noir': { speed: 75, pitch: 25 },
-            'Cheerful': { speed: 120, pitch: 75 },
-            'Calm': { speed: 90, pitch: 50 }
+            'Whispery': { speed: 80, pitch: 25, volume: '-60%' },
+            'Dramatic': { speed: 80, pitch: 75, volume: '+0%' },
+            'Suspenseful': { speed: 85, pitch: 60, volume: '+0%' },
+            'Noir': { speed: 75, pitch: 25, volume: '-10%' },
+            'Cheerful': { speed: 120, pitch: 75, volume: '+0%' },
+            'Calm': { speed: 90, pitch: 50, volume: '-5%' }
         };
 
         function toggleStyleTag(btn) {
-            const isActive = btn.classList.contains('active');
             document.querySelectorAll('.style-tag').forEach(b => b.classList.remove('active'));
-            if (!isActive) {
-                btn.classList.add('active');
-                const mod = STYLE_MODS[btn.textContent.trim()];
-                if (mod) {
-                    const speedSlider = document.getElementById('speed-slider');
-                    speedSlider.value = mod.speed; speedSlider.dispatchEvent(new Event('input'));
-                    const pitchSlider = document.getElementById('pitch-slider');
-                    pitchSlider.value = mod.pitch; pitchSlider.dispatchEvent(new Event('input'));
-                }
+            btn.classList.add('active');
+
+            // 11labs behavior: clicking a preset updates the sliders visually
+            const mod = STYLE_MODS[btn.textContent.trim()];
+            if (mod) {
+                const speedSlider = document.getElementById('speed-slider');
+                speedSlider.value = mod.speed;
+                speedSlider.dispatchEvent(new Event('input'));
+
+                const pitchSlider = document.getElementById('pitch-slider');
+                pitchSlider.value = mod.pitch;
+                pitchSlider.dispatchEvent(new Event('input'));
             }
         }
 
@@ -1120,26 +1161,30 @@
             const textInput = document.getElementById('tts-text').value;
             const selectVoice = document.getElementById('voice-select');
             const voiceName = selectVoice.value;
+            const langName = selectVoice.options[selectVoice.selectedIndex].getAttribute('data-lang');
             const btn = document.getElementById('generate-btn');
             const dlBtn = document.getElementById('download-btn');
             if (!textInput.trim()) return;
 
+            // Read slider values directly so user can tweak even with a style active
             const speedVal = parseInt(document.getElementById('speed-slider').value) || 100;
             const pitchVal = parseInt(document.getElementById('pitch-slider').value) || 50;
+
             const speedStr = (speedVal - 100 >= 0 ? '+' : '') + (speedVal - 100) + '%';
-            const pitchHz = Math.round((pitchVal - 50) / 50 * 20);
+            const pitchHz = Math.round((pitchVal - 50) / 50 * 20); // Map 0-100 to -20Hz to +20Hz
             const pitchStr = (pitchHz >= 0 ? '+' : '') + pitchHz + 'Hz';
 
+            // Still read active tag for backend audio filters (aecho, etc.) and volume
             const activeTag = document.querySelector('.style-tag.active');
             const styleName = activeTag ? activeTag.textContent.trim() : '';
+            const volumeStr = (activeTag && STYLE_MODS[styleName]) ? STYLE_MODS[styleName].volume : '+0%';
 
+            const stability = parseInt(document.getElementById('stability-slider').value) || 75;
+            const clarity = parseInt(document.getElementById('clarity-slider').value) || 88;
             btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating...';
             dlBtn.style.display = 'none';
             try {
-                const response = await fetch('/api/tts', {
-                    method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ text: textInput, voice: voiceName, speed: speedStr, pitch: pitchStr, style: styleName })
-                });
+                const response = await fetch('/api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: textInput, voice: voiceName, lang: langName, speed: speedStr, pitch: pitchStr, volume: volumeStr, stability, clarity, style: styleName }) });
                 if (response.ok) {
                     currentAudioBlob = await response.blob();
                     const url = URL.createObjectURL(currentAudioBlob);
@@ -1158,16 +1203,26 @@
                         document.getElementById('play-icon').classList.replace('fa-pause', 'fa-play');
                         clearInterval(waveInterval); animateWaveform(false);
                     };
-                }
-            } catch (err) { console.error(err); }
-            finally { btn.disabled = false; btn.innerHTML = '<i class="fas fa-sparkles"></i> Generate' }
+                } else { const ej = await response.json(); throw new Error(ej.detail || "API Error") }
+            } catch (err) { console.error(err); alert("Speech generation failed.") }
+            finally { btn.disabled = false; btn.innerHTML = '<i class="fas fa-sparkles"></i> Generate Voice' }
         }
 
         function enhanceText() {
             const ta = document.getElementById('tts-text');
             if (!ta.value.trim()) return;
-            ta.value = ta.value.charAt(0).toUpperCase() + ta.value.slice(1).replace(/\s+/g, ' ').trim();
-            if (!/[.!?]$/.test(ta.value)) ta.value += '.';
+            const sel = document.getElementById('voice-select');
+            const lang = sel.options[sel.selectedIndex].getAttribute('data-lang');
+            // Non-Latin scripts: just trim whitespace
+            const nonLatin = ['hi', 'gu', 'te', 'mr', 'sa', 'ja'];
+            let text = ta.value.replace(/\s+/g, ' ').trim();
+            if (!nonLatin.includes(lang)) {
+                // English / Latin: capitalize sentences, ensure punctuation
+                text = text.replace(/(^|[.!?]\s+)([a-z])/g, (m, p1, p2) => p1 + p2.toUpperCase());
+                text = text.charAt(0).toUpperCase() + text.slice(1);
+                if (!/[.!?]$/.test(text)) text += '.';
+            }
+            ta.value = text;
             updateCharCount();
         }
 
@@ -1180,8 +1235,34 @@
             else if (type === 'italic') newText = `*${selectedText}*`;
             ta.value = ta.value.substring(0, start) + newText + ta.value.substring(end);
             ta.focus();
-            ta.setSelectionRange(start + newText.length, start + newText.length);
+            let newCursorPos = start + newText.length;
+            if (selectedText === '') {
+                newCursorPos = (type === 'bold') ? start + 2 : start + 1;
+            }
+            ta.setSelectionRange(newCursorPos, newCursorPos);
             updateCharCount();
+        }
+
+        async function translateText() {
+            const ta = document.getElementById('tts-text');
+            if (!ta.value.trim()) return;
+            const sel = document.getElementById('voice-select');
+            // Use the voice's language for translation target
+            const lang = sel.options[sel.selectedIndex].getAttribute('data-lang');
+            const voiceName = sel.options[sel.selectedIndex].getAttribute('data-name') || 'Voice';
+            const btn = document.querySelector('.toolbar-badge:last-of-type');
+            const origHtml = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin" style="font-size:.6rem"></i> Translating...';
+            try {
+                const encoded = encodeURIComponent(ta.value);
+                const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${lang}&dt=t&q=${encoded}`;
+                const resp = await fetch(url);
+                const data = await resp.json();
+                const translated = data[0].map(c => c[0]).join('');
+                ta.value = translated;
+                updateCharCount();
+            } catch (e) { alert('Translation failed. Check your connection.'); console.error(e); }
+            finally { btn.innerHTML = origHtml; }
         }
 
         function formatTime(s) { if (isNaN(s)) return '0:00'; const m = Math.floor(s / 60); const sec = Math.floor(s % 60); return m + ':' + (sec < 10 ? '0' : '') + sec }
@@ -1189,21 +1270,23 @@
         function downloadAudio() {
             if (!currentAudioBlob) return;
             const url = URL.createObjectURL(currentAudioBlob); const a = document.createElement('a');
-            a.style.display = 'none'; a.href = url; a.download = 'echo_real_tts_' + Date.now() + '.wav';
+            a.style.display = 'none'; a.href = url; a.download = 'echomind_tts_' + Date.now() + '.wav';
             document.body.appendChild(a); a.click();
             setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url) }, 100);
         }
 
-        // STT Logic for Node (Socket based)
-        let socket; let audioContext; let processor;
-        async function toggleSTT() {
-            const micIcon = document.getElementById('mic-icon');
-            const statusText = document.getElementById('stt-status');
-            const resultBox = document.getElementById('stt-result-text');
-            const lang = document.getElementById('stt-lang').value;
+        // STT — WebSocket to Node.js backend (Vosk)
+        let audioContext; let processor; let socket;
 
-            if (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)) {
-                socket.close(); return;
+        async function toggleSTT() {
+            const statusText = document.getElementById('stt-status'); const micIcon = document.getElementById('mic-icon');
+            const resultBox = document.getElementById('stt-result-text'); const lang = document.getElementById('stt-lang-select').value;
+
+            if (audioContext && audioContext.state === 'running') {
+                audioContext.close(); audioContext = null;
+                if (socket) socket.close();
+                statusText.innerText = "Click to start listening"; micIcon.classList.remove('animate-pulse'); micIcon.style.color = "var(--muted)";
+                return;
             }
 
             try {
@@ -1217,41 +1300,58 @@
                 socket = new WebSocket(`${protocol}//${window.location.host}/api/stt/stream?lang=${lang}`);
 
                 socket.onopen = () => {
-                    statusText.innerText = `Listening... (${lang.toUpperCase()})`;
+                    statusText.innerText = `I'm listening... (${lang.toUpperCase()})`;
                     micIcon.classList.add('animate-pulse'); micIcon.style.color = "var(--accent)";
                     processor.onaudioprocess = (e) => {
                         if (socket.readyState === WebSocket.OPEN) {
                             const inputData = e.inputBuffer.getChannelData(0);
                             const pcm16 = new Int16Array(inputData.length);
-                            for (let i = 0; i < inputData.length; i++) { 
-                                let s = Math.max(-1, Math.min(1, inputData[i])); 
-                                pcm16[i] = s < 0 ? s * 0x8000 : s * 0x7FFF; 
-                            }
+                            for (let i = 0; i < inputData.length; i++) { let s = Math.max(-1, Math.min(1, inputData[i])); pcm16[i] = s < 0 ? s * 0x8000 : s * 0x7FFF }
                             socket.send(pcm16.buffer);
                         }
                     };
                 };
 
                 let finalizedText = resultBox.value;
-                socket.onmessage = (msg) => {
-                    const data = JSON.parse(msg.data);
-                    if (data.text !== undefined) { finalizedText += data.text + " "; resultBox.value = finalizedText; }
-                    else if (data.partial !== undefined) { resultBox.value = finalizedText + data.partial; }
-                };
-                socket.onclose = () => {
-                    if (audioContext && audioContext.state === 'running') { audioContext.close(); audioContext = null; }
-                    statusText.innerText = "Click to start listening";
-                    micIcon.classList.remove('animate-pulse'); micIcon.style.color = "inherit";
-                };
-            } catch (err) { console.error(err); }
+                socket.onmessage = (msg) => { const data = JSON.parse(msg.data); if (data.text !== undefined) { finalizedText += data.text + " "; resultBox.value = finalizedText } else if (data.partial !== undefined) { resultBox.value = finalizedText + data.partial } };
+                socket.onerror = (err) => { console.error("WebSocket Error:", err); statusText.innerText = "Error connecting to server..." };
+                socket.onclose = () => { if (audioContext && audioContext.state === 'running') { audioContext.close(); audioContext = null } statusText.innerText = "Click to start listening"; micIcon.classList.remove('animate-pulse'); micIcon.style.color = "var(--muted)" };
+            } catch (err) { console.error(err); alert("Microphone access denied or audio input error.") }
         }
 
         function copySTT() {
-            const rb = document.getElementById('stt-result-text');
-            navigator.clipboard.writeText(rb.value);
+            const rb = document.getElementById('stt-result-text'); navigator.clipboard.writeText(rb.value);
             const btn = document.getElementById('copy-stt-btn'); const orig = btn.innerHTML;
-            btn.innerHTML = '<i class="fas fa-check"></i> Copied!';
-            setTimeout(() => btn.innerHTML = orig, 2000);
+            btn.innerHTML = '<i class="fas fa-check"></i> Copied!'; setTimeout(() => btn.innerHTML = orig, 2000);
+        }
+
+        function clearSTT() {
+            document.getElementById('stt-result-text').value = '';
+            document.getElementById('stt-translated-text').value = '';
+        }
+
+        async function translateSTT() {
+            const text = document.getElementById('stt-result-text').value;
+            if (!text.trim()) { alert('No transcript to translate.'); return; }
+            const targetLang = document.getElementById('stt-translate-lang').value;
+            const btn = document.getElementById('stt-translate-btn');
+            const origHtml = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Translating...'; btn.disabled = true;
+            try {
+                const encoded = encodeURIComponent(text);
+                const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${targetLang}&dt=t&q=${encoded}`;
+                const resp = await fetch(url);
+                const data = await resp.json();
+                const translated = data[0].map(c => c[0]).join('');
+                document.getElementById('stt-translated-text').value = translated;
+            } catch (e) { alert('Translation failed. Check your connection.'); console.error(e); }
+            finally { btn.innerHTML = origHtml; btn.disabled = false; }
+        }
+
+        function copyTranslatedSTT() {
+            const rb = document.getElementById('stt-translated-text');
+            if (!rb.value.trim()) return;
+            navigator.clipboard.writeText(rb.value);
         }
     </script>
 </body>
